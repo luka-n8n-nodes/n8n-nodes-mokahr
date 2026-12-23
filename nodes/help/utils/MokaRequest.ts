@@ -60,10 +60,6 @@ function resolveBaseUrl(region: string): string {
 }
 
 /**
- * Moka 密钥配置页给出的 value 已是 `Basic <base64>`，原样作为 Authorization。
- * 只复制了 base64 段时补上 Basic 前缀，不再编码。
- */
-/**
  * 把 `http://user:pass@host:port` 解析成 httpRequest 需要的 proxy 对象。
  * 不把原始地址写进错误信息，避免把账号密码带回节点输出。
  */
@@ -102,10 +98,13 @@ function parseProxy(proxy: string): NonNullable<IHttpRequestOptions['proxy']> {
 	return config;
 }
 
+/**
+ * 将 Api Key 进行 Base64 编码，组装为 `Basic <base64(apiKey)>`。
+ */
 function buildAuthorization(apiKey: string): string {
-	const value = apiKey.trim().replace(/^['"]|['"]$/g, '');
-	const token = value.replace(/^basic\s+/i, '').trim();
-	return `Basic ${token}`;
+	const value = apiKey.trim();
+	const encoded = Buffer.from(value, 'utf8').toString('base64');
+	return `Basic ${encoded}`;
 }
 
 /**
@@ -137,7 +136,7 @@ export function parseMokaResponse<T = unknown>(
 /**
  * Moka ATS API 请求：
  * - 按凭证中的系统版本选择中国版或国际版域名；
- * - Authorization 使用凭证中的密钥配置值（已是 Basic <base64>），不再编码；
+ * - Authorization 使用 `Basic <base64(apiKey)>`；
  * - 业务 code 非 200 时抛出带原始响应体的 NodeApiError。
  */
 export async function mokaRequest<T = IDataObject>(
@@ -152,7 +151,7 @@ export async function mokaRequest<T = IDataObject>(
 	const apiKey = ((credentials.apiKey as string) ?? '').trim();
 
 	if (!apiKey) {
-		throw new NodeOperationError(node, '缺少 Authorization：请在凭证中粘贴密钥配置里的 value', {
+		throw new NodeOperationError(node, '缺少 Api Key：请在凭证中填写 Api Key', {
 			itemIndex,
 		});
 	}

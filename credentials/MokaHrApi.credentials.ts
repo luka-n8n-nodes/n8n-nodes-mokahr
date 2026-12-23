@@ -3,8 +3,8 @@ import { ICredentialType, INodeProperties } from 'n8n-workflow';
 /**
  * Moka Hr 招聘 Open API 凭证。
  *
- * 只保存系统版本与 Authorization。密钥配置页给出的 value 已是
- * `Basic <base64>`，请求时原样放入请求头，不再编码。
+ * 只保存系统版本与 Api Key。请求时会对 Api Key 做 Base64 编码，
+ * 以 `Authorization: Basic <base64(apiKey)>` 放入请求头。
  */
 export class MokaHrApi implements ICredentialType {
 	name = 'mokaHrApi';
@@ -33,7 +33,7 @@ export class MokaHrApi implements ICredentialType {
 			description: '按实际使用的 Moka 系统版本选择域名',
 		},
 		{
-			displayName: 'Authorization',
+			displayName: 'Api Key',
 			name: 'apiKey',
 			type: 'string',
 			typeOptions: {
@@ -41,8 +41,9 @@ export class MokaHrApi implements ICredentialType {
 			},
 			default: '',
 			required: true,
+			placeholder: '请输入 Moka Open API 的 Api Key',
 			description:
-				'在 Moka 密钥配置中复制 Authorization 的 value，形如 Basic xxxxx。节点会原样放入请求头，不再 Base64',
+				'Moka Open API 的原始 Api Key。请求时自动进行 Base64 编码，并通过 Authorization 请求头（Basic <base64(apiKey)>）发送',
 		},
 	];
 }
